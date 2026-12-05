@@ -297,6 +297,38 @@ pub fn run(args: &[String]) -> i32 {
     checks.push(plugin(&tc, found.as_deref(), marker.as_ref()));
     checks.extend(windows(HOST_TARGET, wrapper::supported_target(HOST_TARGET)));
     checks.extend(linux_linker(HOST_TARGET, on_path("cc").as_deref()));
+    if crate::tools::is_wsl() {
+        let cwd = std::env::current_dir().ok();
+        let ram = crate::tools::available_ram_mib()
+            .map(|mb| format!(", {mb} MiB RAM available"))
+            .unwrap_or_default();
+        if cwd.as_deref().is_some_and(crate::tools::is_slow_wsl_path) {
+            checks.push(
+                Check::new(Level::Warn, "wsl2", format!("working directory is on /mnt/* (slow 9p DrvFs){ram}"))
+                    .fix("move the repo to the native Linux ext4 filesystem (e.g. ~/src/...) for full speed"),
+            );
+        } else {
+            checks.push(Check::new(Level::Pass, "wsl2", format!("native ext4 filesystem{ram}")));
+        }
+    }
+    if crate::tools::has_fast_linux_linker() {
+        checks.push(Check::new(Level::Pass, "fast-link", "clang + wild"));
+    }
+    if let Some(dir) = crate::tools::find_xwin_dir() {
+        checks.push(Check::new(Level::Pass, "xwin", format!("SDK cache at {}", dir.display())));
+    } else if let Some(bin) = crate::tools::on_path("cargo-xwin") {
+        checks.push(Check::new(Level::Pass, "xwin", format!("cargo-xwin at {}", bin.display())));
+    }
+    if let Some(bin) = crate::tools::on_path("cargo-zigbuild") {
+        checks.push(Check::new(Level::Pass, "zigbuild", bin.display().to_string()));
+    }
+    let wasm_tools: Vec<&str> = ["wasm-opt", "wasm-bindgen", "wasm-pack"]
+        .into_iter()
+        .filter(|t| crate::tools::on_path(t).is_some())
+        .collect();
+    if !wasm_tools.is_empty() {
+        checks.push(Check::new(Level::Pass, "wasm-tools", wasm_tools.join(", ")));
+    }
     checks.extend(ccache());
     checks.push(store_check(&Store::default_root()));
     for check in &checks {

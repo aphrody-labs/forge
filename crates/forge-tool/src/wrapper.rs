@@ -177,7 +177,7 @@ pub fn is_linux_gnu_host(host: &str) -> bool {
 
 pub fn supported_target(target: &str) -> bool {
     FORGE_TARGETS.contains(&target)
-        || (is_experimental_windows(target) && std::env::var("FORGE_EXPERIMENTAL_WINDOWS").as_deref() == Ok("1"))
+        || (is_experimental_windows(target) && std::env::var("FORGE_EXPERIMENTAL_WINDOWS").as_deref() != Ok("0"))
 }
 
 /// What the `forge` front-end decided, passed through the environment.
@@ -2003,11 +2003,24 @@ fn link_step(ctx: &Ctx, inv: &Invocation, args: &[String], extra: &mut Vec<Strin
         return None;
     }
     // Cross-linking x86_64-pc-windows-msvc from a non-Windows host uses rustc's
-    // bundled `rust-lld` (`lld-link` flavor) when no linker was specified.
+    // bundled `rust-lld` (`lld-link` flavor) and auto-detected `xwin` SDK paths
+    // when no linker was specified.
     if !cfg!(windows) && inv.target == Some(WINDOWS_MSVC) {
         if !inv.has_explicit_linker() {
             extra.push("-Clinker=rust-lld".to_string());
         }
+        extra.extend(crate::tools::xwin_link_args(WINDOWS_MSVC));
+        return None;
+    }
+    // Native Linux glibc: use `clang` + `wild` when available and no explicit
+    // linker was configured (disable with `FORGE_FAST_LINKER=0`).
+    if cfg!(target_os = "linux")
+        && inv.target.is_none_or(|t| t == HOST_TARGET)
+        && !inv.has_explicit_linker()
+        && crate::tools::has_fast_linux_linker()
+    {
+        extra.push("-Clinker=clang".to_string());
+        extra.push("-Clink-arg=--ld-path=wild".to_string());
         return None;
     }
     let mac = cfg!(target_os = "macos") && inv.target.is_none_or(|t| t.ends_with("-apple-darwin"));

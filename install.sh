@@ -21,7 +21,7 @@ main() {
     die() { say "error: $*"; exit 1; }
 
 
-    FORGE_REPO=${FORGE_REPO:-0xtlt/forge}
+    FORGE_REPO=${FORGE_REPO:-aphrody-labs/forge}
     case "$FORGE_REPO" in
         */*/*|/*|*/|.*|*/.*|*[!A-Za-z0-9._/-]*) die "FORGE_REPO must look like owner/repo, got '$FORGE_REPO'" ;;
         */*) ;;
@@ -35,7 +35,7 @@ main() {
 usage: install.sh [--version TAG | --nightly] [--help]
   --version TAG   install that release (v0.1.0; also FORGE_VERSION)
   --nightly       install the rolling nightly pre-release (FORGE_VERSION=nightly)
-environment: FORGE_HOME (default ~/.forge), FORGE_REPO (default 0xtlt/forge)
+environment: FORGE_HOME (default ~/.forge), FORGE_REPO (default aphrody-labs/forge)
 USAGE
     }
 

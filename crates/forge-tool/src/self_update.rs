@@ -23,7 +23,7 @@ use crate::install::Json;
 use crate::{private_tmp, sha256, store};
 
 /// The repository releases come from (`FORGE_REPO` overrides it).
-pub const DEFAULT_REPO: &str = "0xtlt/forge";
+pub const DEFAULT_REPO: &str = "aphrody-labs/forge";
 /// The rolling pre-release tag.
 pub const NIGHTLY: &str = "nightly";
 /// The hosts a release archive is built for.

@@ -62,6 +62,7 @@ mod size;
 mod store;
 mod test_runner;
 mod timings;
+mod tools;
 mod watch;
 #[cfg(unix)]
 mod worktree;
@@ -112,6 +113,11 @@ fn usage() -> ExitCode {
          \x20                                    windows-x64, wasi, all-desktop, a triple...) and pack the\n\
          \x20                                    release archives with SHA256SUMS (forge dist --help)\n\
          \x20 forge cross TARGET [build|check|test|...]   that cargo command for the target (linux-x64, wasm32...)\n\
+         \x20 forge xwin [build|check|test|...]           cross-compile Windows MSVC via Forge + xwin / cargo-xwin\n\
+         \x20 forge zigbuild [build|check|test|...]       cross-compile Linux glibc via cargo-zigbuild\n\
+         \x20 forge wasm [build|pack|opt|bindgen] [...]   WASM workflow (auto -Cpanic=abort, wasm-pack/opt/bindgen)\n\
+         \x20 forge sweep | gc [args]                     prune Forge store + cargo-sweep / cargo-gc\n\
+         \x20 forge pgo [args]                            profile-guided optimization via cargo-pgo\n\
          \x20 forge setup [--backend PATH]       install the plugin and forge under ~/.forge\n\
          \x20 forge doctor                       check the installation (exits with 1 if it is broken)\n\
          \x20 forge self-update [--version vX.Y.Z | --nightly] [--check] [--force]\n\
@@ -515,6 +521,11 @@ fn main() -> ExitCode {
         Some("du") => return child_exit_code(front::du_cmd(&argv[1..])),
         Some("dist") => return child_exit_code(dist::dist_cmd(&argv[1..])),
         Some("cross") => return child_exit_code(dist::cross_cmd(&argv[1..])),
+        Some("xwin") => return child_exit_code(tools::xwin_cmd(&argv[1..])),
+        Some("zigbuild") => return child_exit_code(tools::zigbuild_cmd(&argv[1..])),
+        Some("wasm") => return child_exit_code(tools::wasm_cmd(&argv[1..])),
+        Some("sweep" | "gc") => return child_exit_code(tools::sweep_cmd(&argv[1..])),
+        Some("pgo") => return child_exit_code(tools::pgo_cmd(&argv[1..])),
         Some("doctor") => return child_exit_code(doctor::run(&argv[1..])),
         Some("audit") => return child_exit_code(audit::run(&argv[1..])),
         Some("unused") => return child_exit_code(deps::unused_cmd(&argv[1..])),
